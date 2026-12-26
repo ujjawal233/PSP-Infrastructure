@@ -3,8 +3,17 @@ const http = require("node:http");
 const path = require("node:path");
 
 const projectDirectory = __dirname;
-const dataFile = path.join(projectDirectory, "user.json");
+const dataFile = path.resolve(
+  process.env.DATA_FILE || path.join(projectDirectory, "user.json"),
+);
 const port = Number(process.env.PORT) || 5000;
+const allowedOrigins = new Set(
+  (process.env.ALLOWED_ORIGINS || "https://ujjawal233.github.io")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean),
+);
+fs.mkdirSync(path.dirname(dataFile), { recursive: true });
 if (!fs.existsSync(dataFile)) {
   fs.writeFileSync(dataFile, "[]\n");
 }
@@ -18,6 +27,22 @@ const mimeTypes = {
 function sendJson(response, statusCode, body) {
   response.writeHead(statusCode, { "Content-Type": "application/json; charset=utf-8" });
   response.end(JSON.stringify(body));
+}
+
+function allowApiOrigin(request, response) {
+  const origin = request.headers.origin;
+  if (!origin) {
+    return true;
+  }
+  if (!allowedOrigins.has(origin)) {
+    return false;
+  }
+
+  response.setHeader("Access-Control-Allow-Origin", origin);
+  response.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  response.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  response.setHeader("Vary", "Origin");
+  return true;
 }
 
 function validateEnquiry(value) {
@@ -51,7 +76,7 @@ function validateEnquiry(value) {
 }
 
 async function receiveEnquiry(request, response) {
-  if (!request.headers["content-type"]?.includes("application/json")) {
+  if (!request.headers["content-type"]?.toLowerCase().includes("application/json")) {
     sendJson(response, 415, { message: "Please submit the enquiry as JSON." });
     return;
   }
@@ -111,6 +136,15 @@ const server = http.createServer(async (request, response) => {
   }
 
   if (pathname === "/api/enquiries") {
+    if (!allowApiOrigin(request, response)) {
+      sendJson(response, 403, { message: "This website is not allowed to submit enquiries." });
+      return;
+    }
+    if (request.method === "OPTIONS") {
+      response.writeHead(204);
+      response.end();
+      return;
+    }
     if (request.method !== "POST") {
       sendJson(response, 405, { message: "Use POST to submit an enquiry." });
       return;

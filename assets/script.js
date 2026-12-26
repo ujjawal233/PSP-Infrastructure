@@ -15,17 +15,29 @@ if(form){
     status.textContent='Submitting your enquiry...';
     status.classList.remove('error');
     try{
-      const response=await fetch('/api/enquiries',{
+      const configuredApiUrl=form.dataset.apiUrl.trim();
+      const apiUrl=configuredApiUrl||(
+        location.hostname.endsWith('.github.io')?'':'/api/enquiries'
+      );
+      if(!apiUrl){
+        throw new Error('The enquiry service is not configured for GitHub Pages. Deploy the Node API and add its URL to the contact form.');
+      }
+      const response=await fetch(apiUrl,{
         method:'POST',
         headers:{'Content-Type':'application/json'},
         body:JSON.stringify(Object.fromEntries(new FormData(form)))
       });
+      if(!(response.headers.get('content-type')||'').toLowerCase().includes('application/json')){
+        throw new Error('The enquiry server returned a web page instead of JSON. Check the configured API URL.');
+      }
       const result=await response.json();
       if(!response.ok)throw new Error(result.message||'Unable to submit your enquiry.');
       form.reset();
       status.textContent='Thank you. Your enquiry has been submitted successfully.';
     }catch(error){
-      status.textContent=error.message||'Unable to submit your enquiry. Please try again.';
+      status.textContent=error instanceof TypeError
+        ?'Could not reach the enquiry server. Check that the API is running and allows this website.'
+        :error.message||'Unable to submit your enquiry. Please try again.';
       status.classList.add('error');
     }finally{
       button.disabled=false;

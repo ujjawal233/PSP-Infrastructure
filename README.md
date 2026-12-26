@@ -12,13 +12,22 @@ A responsive multi-page static website built with HTML, CSS and vanilla JavaScri
 
 ## Run locally
 Install Node.js, then run `node server.js` from the project folder and open
-`http://localhost:3000`. The contact form needs this server to save enquiries;
+`http://localhost:5000`. The contact form needs this server to save enquiries;
 opening the HTML directly or using a static-only preview will not submit them.
 
 Submitted enquiries are stored in `user.json` in the project folder. Keep this
 file private and back it up securely. For a public deployment, use a host with
 a persistent writable disk (or replace the JSON storage with a database); data
 on temporary hosting filesystems may be lost when the host restarts.
+
+## GitHub Pages contact form
+GitHub Pages serves static files only and cannot run `server.js` or write to
+`user.json`. Deploy this Node server separately on a host with persistent
+storage. Set `ALLOWED_ORIGINS` to `https://ujjawal233.github.io` and set
+`DATA_FILE` to a file path on that host's persistent disk. Then set the
+`data-api-url` attribute on the contact form in `contact.html` to the deployed
+endpoint, for example `https://your-api-host.example/api/enquiries`, commit
+and push the change, and use the GitHub Pages site as before.
 
 ## Before publishing
 1. Replace the sample phone number, email address and location with verified business details.
