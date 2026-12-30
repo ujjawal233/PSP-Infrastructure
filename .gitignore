@@ -1,1 +1,6 @@
-/user.json
+node_modules/
+backend/node_modules/
+.env
+backend/.env
+.DS_Store
+npm-debug.log*
